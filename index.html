@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>직선의 방정식 학습 도구</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=STIX+Two+Math&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --panel: #ffffff;
+    --grid: #dde3f0;
+    --axis: #1a1d2e;
+    --line-color: #3b6fd4;
+    --point-a: #6c3fc5;
+    --point-b: #6c3fc5;
+    --triangle-fill: rgba(220, 80, 120, 0.15);
+    --triangle-stroke: #cc3366;
+    --label: #1a1d2e;
+    --gradient-text: #cc3366;
+    --eq-text: #6c3fc5;
+    --accent: #3b6fd4;
+    --shadow: 0 4px 24px rgba(60,80,160,0.10);
+    --toggle-active: #6c3fc5;
+    --badge-bg: #eef0fb;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 16px 40px;
+  }
+
+  h1 {
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: var(--axis);
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  h1 span.emoji { font-size: 1.5rem; }
+
+  .subtitle {
+    font-size: 0.85rem;
+    color: #7a85a8;
+    margin-bottom: 22px;
+  }
+
+  .app {
+    display: flex;
+    gap: 22px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+    max-width: 980px;
+  }
+
+  .canvas-wrap {
+    background: var(--panel);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+    padding: 14px;
+    position: relative;
+    user-select: none;
+  }
+
+  canvas {
+    display: block;
+    border-radius: 10px;
+    cursor: crosshair;
+    touch-action: none;
+  }
+
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 230px;
+    max-width: 280px;
+    flex: 1;
+  }
+
+  .card {
+    background: var(--panel);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    padding: 20px 22px;
+  }
+
+  .card-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #a0aac8;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    margin-bottom: 14px;
+  }
+
+  /* Equation display */
+  .eq-display {
+    font-family: 'STIX Two Math', serif;
+    font-size: 1.55rem;
+    color: var(--eq-text);
+    text-align: center;
+    padding: 10px 0 4px;
+    min-height: 2.4rem;
+  }
+
+  /* Gradient calc */
+  .calc-block {
+    background: var(--badge-bg);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-top: 8px;
+  }
+
+  .calc-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'STIX Two Math', serif;
+    font-size: 1.0rem;
+    color: var(--gradient-text);
+    flex-wrap: wrap;
+  }
+
+  .calc-frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    line-height: 1.15;
+  }
+  .calc-frac .num, .calc-frac .den {
+    font-size: 0.88rem;
+  }
+  .calc-frac .bar {
+    width: 100%;
+    border-top: 1.5px solid var(--gradient-text);
+    margin: 1px 0;
+  }
+
+  .calc-eq-sign { color: #555; font-size: 1rem; }
+  .calc-result {
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--gradient-text);
+  }
+
+  /* Points display */
+  .points-row {
+    display: flex;
+    gap: 12px;
+  }
+  .point-badge {
+    flex: 1;
+    border-radius: 12px;
+    padding: 12px 10px;
+    text-align: center;
+  }
+  .point-badge.a { background: rgba(108,63,197,0.09); border: 1.5px solid rgba(108,63,197,0.25); }
+  .point-badge.b { background: rgba(59,111,212,0.09); border: 1.5px solid rgba(59,111,212,0.25); }
+  .point-badge .pt-label {
+    font-weight: 700;
+    font-size: 0.8rem;
+    margin-bottom: 4px;
+  }
+  .point-badge.a .pt-label { color: var(--point-a); }
+  .point-badge.b .pt-label { color: var(--accent); }
+  .point-badge .pt-coord {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.92rem;
+    color: var(--label);
+  }
+
+  /* Toggles */
+  .toggle-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .toggle-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    padding: 8px 10px;
+    border-radius: 10px;
+    transition: background 0.15s;
+  }
+  .toggle-item:hover { background: var(--badge-bg); }
+
+  .toggle-item input[type=checkbox] { display: none; }
+
+  .toggle-box {
+    width: 22px; height: 22px;
+    border-radius: 6px;
+    border: 2px solid #ccd2e8;
+    background: white;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.18s;
+    flex-shrink: 0;
+  }
+  .toggle-item input:checked ~ .toggle-box {
+    background: var(--toggle-active);
+    border-color: var(--toggle-active);
+  }
+  .toggle-box svg { display: none; }
+  .toggle-item input:checked ~ .toggle-box svg { display: block; }
+
+  .toggle-label {
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--label);
+  }
+
+  /* Y-intercept badge */
+  .intercept-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 6px;
+  }
+  .intercept-label { font-size: 0.82rem; color: #7a85a8; }
+  .intercept-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.0rem;
+    font-weight: 600;
+    color: var(--axis);
+    background: var(--badge-bg);
+    border-radius: 8px;
+    padding: 3px 12px;
+  }
+
+  .slope-big {
+    text-align: center;
+    font-family: 'STIX Two Math', serif;
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: var(--gradient-text);
+    margin: 6px 0 2px;
+  }
+  .slope-hint { text-align: center; font-size: 0.75rem; color: #a0aac8; }
+
+  .tip-box {
+    background: linear-gradient(135deg, #f0f2ff 0%, #f8f0ff 100%);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 0.78rem;
+    color: #5a6080;
+    line-height: 1.6;
+    border-left: 3px solid var(--toggle-active);
+  }
+</style>
+</head>
+<body>
+
+<h1><span class="emoji">📐</span> 직선의 방정식 학습 도구</h1>
+<p class="subtitle">점 A, B를 드래그해서 직선을 바꿔보세요!</p>
+
+<div class="app">
+  <div class="canvas-wrap">
+    <canvas id="graph" width="540" height="480"></canvas>
+  </div>
+
+  <div class="sidebar">
+    <!-- Equation -->
+    <div class="card">
+      <div class="card-title">직선의 방정식</div>
+      <div class="eq-display" id="eqDisplay">y = 0.56x − 0.17</div>
+      <div class="intercept-row">
+        <span class="intercept-label">y절편 (b)</span>
+        <span class="intercept-val" id="interceptVal">−0.17</span>
+      </div>
+    </div>
+
+    <!-- Slope -->
+    <div class="card">
+      <div class="card-title">기울기 (Gradient)</div>
+      <div class="slope-big" id="slopeBig">0.56</div>
+      <div class="slope-hint">기울기 = Δy / Δx</div>
+      <div class="calc-block">
+        <div class="calc-row" id="calcRow">
+          <!-- filled by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Points -->
+    <div class="card">
+      <div class="card-title">두 점의 좌표</div>
+      <div class="points-row">
+        <div class="point-badge a">
+          <div class="pt-label">점 A</div>
+          <div class="pt-coord" id="ptA">(2.01, 0.96)</div>
+        </div>
+        <div class="point-badge b">
+          <div class="pt-label">점 B</div>
+          <div class="pt-coord" id="ptB">(3.43, 1.75)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toggles -->
+    <div class="card">
+      <div class="card-title">표시 옵션</div>
+      <div class="toggle-list">
+        <label class="toggle-item">
+          <input type="checkbox" id="showGradient" checked>
+          <div class="toggle-box">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+              <path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <span class="toggle-label">기울기 삼각형 표시</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="showEquation" checked>
+          <div class="toggle-box">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+              <path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <span class="toggle-label">방정식 캔버스에 표시</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="showIntercept" checked>
+          <div class="toggle-box">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+              <path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <span class="toggle-label">y절편 점 표시</span>
+        </label>
+        <label class="toggle-item">
+          <input type="checkbox" id="showGrid" checked>
+          <div class="toggle-box">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+              <path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <span class="toggle-label">격자 표시</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Tip -->
+    <div class="tip-box">
+      💡 <strong>점을 드래그</strong>하면 기울기와 방정식이 실시간으로 업데이트됩니다.<br>
+      기울기가 양수이면 우상향, 음수이면 우하향 직선이에요.
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('graph');
+const ctx = canvas.getContext('2d');
+
+// Canvas logical size
+const W = canvas.width;
+const H = canvas.height;
+
+// Coordinate system: x from -1 to 5, y from -1 to 4
+const XMIN = -1, XMAX = 5.2;
+const YMIN = -1.2, YMAX = 4;
+
+// Map math coords to canvas
+function toCanvas(mx, my) {
+  const cx = (mx - XMIN) / (XMAX - XMIN) * W;
+  const cy = H - (my - YMIN) / (YMAX - YMIN) * H;
+  return [cx, cy];
+}
+
+function toMath(cx, cy) {
+  const mx = cx / W * (XMAX - XMIN) + XMIN;
+  const my = (H - cy) / H * (YMAX - YMIN) + YMIN;
+  return [mx, my];
+}
+
+// State
+let ptA = { x: 2.01, y: 0.96 };
+let ptB = { x: 3.43, y: 1.75 };
+let dragging = null;
+const POINT_R = 10;
+
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+function fmt(v) {
+  const rounded = Math.round(v * 100) / 100;
+  return rounded.toFixed(2);
+}
+
+function getSlope() {
+  const dx = ptB.x - ptA.x;
+  if (Math.abs(dx) < 1e-6) return Infinity;
+  return (ptB.y - ptA.y) / dx;
+}
+
+function getIntercept(m) {
+  return ptA.y - m * ptA.x;
+}
+
+function lineY(m, b, x) { return m * x + b; }
+
+function drawGrid() {
+  ctx.save();
+  ctx.strokeStyle = '#dde3f0';
+  ctx.lineWidth = 1;
+
+  // Minor grid every 0.5
+  for (let x = Math.ceil(XMIN * 2) / 2; x <= XMAX; x += 0.5) {
+    const [cx] = toCanvas(x, 0);
+    ctx.beginPath();
+    ctx.moveTo(cx, 0);
+    ctx.lineTo(cx, H);
+    ctx.stroke();
+  }
+  for (let y = Math.ceil(YMIN * 2) / 2; y <= YMAX; y += 0.5) {
+    const [, cy] = toCanvas(0, y);
+    ctx.beginPath();
+    ctx.moveTo(0, cy);
+    ctx.lineTo(W, cy);
+    ctx.stroke();
+  }
+
+  // Major grid every 1
+  ctx.strokeStyle = '#c5cddf';
+  ctx.lineWidth = 1.5;
+  for (let x = Math.ceil(XMIN); x <= XMAX; x++) {
+    const [cx] = toCanvas(x, 0);
+    ctx.beginPath();
+    ctx.moveTo(cx, 0);
+    ctx.lineTo(cx, H);
+    ctx.stroke();
+  }
+  for (let y = Math.ceil(YMIN); y <= YMAX; y++) {
+    const [, cy] = toCanvas(0, y);
+    ctx.beginPath();
+    ctx.moveTo(0, cy);
+    ctx.lineTo(W, cy);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawAxes() {
+  ctx.save();
+  ctx.strokeStyle = '#1a1d2e';
+  ctx.lineWidth = 2.5;
+
+  // X axis
+  const [x0, yAxis] = toCanvas(XMIN, 0);
+  const [x1] = toCanvas(XMAX, 0);
+  ctx.beginPath();
+  ctx.moveTo(x0, yAxis);
+  ctx.lineTo(x1 - 10, yAxis);
+  ctx.stroke();
+  // Arrow
+  ctx.fillStyle = '#1a1d2e';
+  ctx.beginPath();
+  ctx.moveTo(x1, yAxis);
+  ctx.lineTo(x1 - 14, yAxis - 6);
+  ctx.lineTo(x1 - 14, yAxis + 6);
+  ctx.fill();
+
+  // Y axis
+  const [xAxis, y0] = toCanvas(0, YMIN);
+  const [, y1] = toCanvas(0, YMAX);
+  ctx.beginPath();
+  ctx.moveTo(xAxis, y0);
+  ctx.lineTo(xAxis, y1 + 10);
+  ctx.stroke();
+  // Arrow
+  ctx.beginPath();
+  ctx.moveTo(xAxis, y1);
+  ctx.lineTo(xAxis - 6, y1 + 14);
+  ctx.lineTo(xAxis + 6, y1 + 14);
+  ctx.fill();
+
+  // Axis labels
+  ctx.fillStyle = '#1a1d2e';
+  ctx.font = 'bold 15px "STIX Two Math", serif';
+  ctx.fillText('x', x1 - 4, yAxis - 12);
+  ctx.fillText('y', xAxis + 10, y1 + 4);
+
+  // Tick labels
+  ctx.font = '12px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#7a85a8';
+  ctx.textAlign = 'center';
+  for (let x = Math.ceil(XMIN); x <= Math.floor(XMAX); x++) {
+    if (x === 0) continue;
+    const [cx] = toCanvas(x, 0);
+    ctx.fillText(x, cx, yAxis + 16);
+  }
+  ctx.textAlign = 'right';
+  for (let y = Math.ceil(YMIN); y <= Math.floor(YMAX); y++) {
+    if (y === 0) continue;
+    const [, cy] = toCanvas(0, y);
+    ctx.fillText(y, xAxis - 8, cy + 4);
+  }
+  // Origin
+  ctx.textAlign = 'center';
+  ctx.fillText('0', xAxis - 12, yAxis + 16);
+
+  ctx.restore();
+}
+
+function drawLine(m, b) {
+  ctx.save();
+  ctx.strokeStyle = '#3b6fd4';
+  ctx.lineWidth = 2.8;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  // Clip to canvas
+  ctx.beginPath();
+  ctx.rect(0, 0, W, H);
+  ctx.clip();
+
+  const x1 = XMIN - 1, x2 = XMAX + 1;
+  const [cx1, cy1] = toCanvas(x1, lineY(m, b, x1));
+  const [cx2, cy2] = toCanvas(x2, lineY(m, b, x2));
+  ctx.beginPath();
+  ctx.moveTo(cx1, cy1);
+  ctx.lineTo(cx2, cy2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawGradientTriangle(m) {
+  ctx.save();
+  // Use A as base
+  const midX = (ptA.x + ptB.x) / 2;
+  const triAx = ptA.x < ptB.x ? ptA.x : ptB.x;
+  const triAy = ptA.x < ptB.x ? ptA.y : ptB.y;
+  const triBx = ptA.x < ptB.x ? ptB.x : ptA.x;
+  const triBy = ptA.x < ptB.x ? ptB.y : ptA.y;
+
+  const [cx1, cy1] = toCanvas(triAx, triAy);
+  const [cx2, cy2] = toCanvas(triBx, triBy);
+  const [cx3, cy3] = toCanvas(triBx, triAy);
+
+  // Filled triangle
+  ctx.fillStyle = 'rgba(204,51,102,0.12)';
+  ctx.beginPath();
+  ctx.moveTo(cx1, cy1);
+  ctx.lineTo(cx2, cy2);
+  ctx.lineTo(cx3, cy3);
+  ctx.closePath();
+  ctx.fill();
+
+  // Right angle box
+  const s = 10;
+  const signY = triAy <= triBy ? -1 : 1; // if going up, box goes up
+  const actualSignY = triBy >= triAy ? -1 : 1;
+  ctx.strokeStyle = 'rgba(204,51,102,0.5)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(cx3, cy3 + actualSignY * s);
+  ctx.lineTo(cx3 - s, cy3 + actualSignY * s);
+  ctx.lineTo(cx3 - s, cy3);
+  ctx.stroke();
+
+  // Horizontal leg
+  ctx.strokeStyle = '#cc3366';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([5, 3]);
+  ctx.beginPath();
+  ctx.moveTo(cx1, cy1);
+  ctx.lineTo(cx3, cy3);
+  ctx.stroke();
+
+  // Vertical leg
+  ctx.beginPath();
+  ctx.moveTo(cx2, cy2);
+  ctx.lineTo(cx3, cy3);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Δx label
+  const dxLabel = fmt(Math.abs(triBx - triAx));
+  const dyLabel = fmt(Math.abs(triBy - triAy));
+  ctx.fillStyle = '#cc3366';
+  ctx.font = 'bold 12px "STIX Two Math", serif';
+  ctx.textAlign = 'center';
+  const midHx = (cx1 + cx3) / 2;
+  const midHy = cy3 + (cy3 > cy1 ? 14 : -8);
+  ctx.fillText('Δx = ' + dxLabel, midHx, midHy);
+
+  // Δy label
+  const midVx = cx3 + 26;
+  const midVy = (cy2 + cy3) / 2 + 4;
+  ctx.textAlign = 'left';
+  ctx.fillText('Δy = ' + dyLabel, midVx, midVy);
+
+  // Gradient label in triangle center
+  const labX = (cx1 + cx2 + cx3) / 3;
+  const labY = (cy1 + cy2 + cy3) / 3;
+  ctx.fillStyle = '#cc3366';
+  ctx.font = 'bold 13px "Noto Sans KR", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('기울기 = ' + fmt(m), labX, labY + 20);
+
+  ctx.restore();
+}
+
+function drawPoint(mx, my, color, label) {
+  const [cx, cy] = toCanvas(mx, my);
+  ctx.save();
+
+  // Shadow
+  ctx.shadowColor = 'rgba(0,0,0,0.18)';
+  ctx.shadowBlur = 8;
+
+  // Fill
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(cx, cy, POINT_R, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.shadowBlur = 0;
+
+  // White ring
+  ctx.strokeStyle = 'white';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // Label
+  ctx.fillStyle = color;
+  ctx.font = 'bold 14px "STIX Two Math", serif';
+  ctx.textAlign = 'left';
+  const lx = cx + 14;
+  const ly = cy - 12;
+  ctx.fillText(`${label} = (${fmt(mx)}, ${fmt(my)})`, lx, ly);
+
+  ctx.restore();
+}
+
+function drawYIntercept(b) {
+  if (b < YMIN || b > YMAX) return;
+  const [cx, cy] = toCanvas(0, b);
+  ctx.save();
+  ctx.fillStyle = '#3b6fd4';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'white';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#3b6fd4';
+  ctx.font = '12px "Noto Sans KR", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('y절편', cx + 10, cy + 4);
+  ctx.restore();
+}
+
+function drawEquationOnCanvas(m, b) {
+  const mStr = fmt(m);
+  const bAbs = fmt(Math.abs(b));
+  const sign = b >= 0 ? '+' : '−';
+  const eq = `y = ${mStr}x ${sign} ${bAbs}`;
+
+  ctx.save();
+  ctx.font = 'bold 16px "STIX Two Math", serif';
+  const tw = ctx.measureText(eq).width + 24;
+
+  ctx.fillStyle = 'rgba(108,63,197,0.08)';
+  ctx.beginPath();
+  ctx.roundRect(12, 12, tw, 34, 8);
+  ctx.fill();
+
+  ctx.fillStyle = '#6c3fc5';
+  ctx.textAlign = 'left';
+  ctx.fillText(eq, 24, 34);
+  ctx.restore();
+}
+
+function render() {
+  ctx.clearRect(0, 0, W, H);
+
+  // Background
+  ctx.fillStyle = '#f8f9fd';
+  ctx.fillRect(0, 0, W, H);
+
+  if (document.getElementById('showGrid').checked) drawGrid();
+  drawAxes();
+
+  const m = getSlope();
+  const b = getIntercept(m);
+
+  if (isFinite(m)) {
+    drawLine(m, b);
+    if (document.getElementById('showGradient').checked) drawGradientTriangle(m);
+    if (document.getElementById('showIntercept').checked) drawYIntercept(b);
+    if (document.getElementById('showEquation').checked) drawEquationOnCanvas(m, b);
+  } else {
+    // Vertical line
+    const [cx] = toCanvas(ptA.x, 0);
+    ctx.save();
+    ctx.strokeStyle = '#3b6fd4';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(cx, 0);
+    ctx.lineTo(cx, H);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawPoint(ptA.x, ptA.y, '#6c3fc5', 'A');
+  drawPoint(ptB.x, ptB.y, '#3b6fd4', 'B');
+
+  updateSidebar(m, b);
+}
+
+function updateSidebar(m, b) {
+  const mStr = fmt(m);
+  const bAbs = fmt(Math.abs(b));
+  const sign = b >= 0 ? '+' : '−';
+
+  document.getElementById('eqDisplay').textContent =
+    isFinite(m) ? `y = ${mStr}x ${sign} ${bAbs}` : `x = ${fmt(ptA.x)}`;
+  document.getElementById('interceptVal').textContent = isFinite(m) ? (b >= 0 ? '' : '−') + Math.abs(+fmt(b)).toFixed(2) : '—';
+  document.getElementById('slopeBig').textContent = isFinite(m) ? mStr : '∞';
+  document.getElementById('ptA').textContent = `(${fmt(ptA.x)}, ${fmt(ptA.y)})`;
+  document.getElementById('ptB').textContent = `(${fmt(ptB.x)}, ${fmt(ptB.y)})`;
+
+  // Calc row
+  const dy = ptB.y - ptA.y;
+  const dx = ptB.x - ptA.x;
+  const calcRow = document.getElementById('calcRow');
+  calcRow.innerHTML = `
+    <span style="font-size:1rem;color:#555;">m =</span>
+    <span class="calc-frac">
+      <span class="num">y₂ − y₁</span>
+      <span class="bar"></span>
+      <span class="den">x₂ − x₁</span>
+    </span>
+    <span class="calc-eq-sign">=</span>
+    <span class="calc-frac">
+      <span class="num">${fmt(dy)}</span>
+      <span class="bar"></span>
+      <span class="den">${fmt(dx)}</span>
+    </span>
+    <span class="calc-eq-sign">=</span>
+    <span class="calc-result">${isFinite(m) ? mStr : '∞'}</span>
+  `;
+}
+
+// Hit test
+function hitTest(ex, ey) {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = W / rect.width;
+  const scaleY = H / rect.height;
+  const cx = (ex - rect.left) * scaleX;
+  const cy = (ey - rect.top) * scaleY;
+
+  const [axC, ayC] = toCanvas(ptA.x, ptA.y);
+  const [bxC, byC] = toCanvas(ptB.x, ptB.y);
+
+  const dA = Math.hypot(cx - axC, cy - ayC);
+  const dB = Math.hypot(cx - bxC, cy - byC);
+
+  if (dA < POINT_R + 8) return 'A';
+  if (dB < POINT_R + 8) return 'B';
+  return null;
+}
+
+function getCanvasPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = W / rect.width;
+  const scaleY = H / rect.height;
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return {
+    cx: (clientX - rect.left) * scaleX,
+    cy: (clientY - rect.top) * scaleY
+  };
+}
+
+canvas.addEventListener('mousedown', e => {
+  dragging = hitTest(e.clientX, e.clientY);
+  if (dragging) canvas.style.cursor = 'grabbing';
+});
+
+canvas.addEventListener('mousemove', e => {
+  if (!dragging) {
+    const hit = hitTest(e.clientX, e.clientY);
+    canvas.style.cursor = hit ? 'grab' : 'crosshair';
+    return;
+  }
+  const { cx, cy } = getCanvasPos(e);
+  const [mx, my] = toMath(cx, cy);
+  const px = Math.round(clamp(mx, XMIN + 0.1, XMAX - 0.1) * 100) / 100;
+  const py = Math.round(clamp(my, YMIN + 0.1, YMAX - 0.1) * 100) / 100;
+  if (dragging === 'A') { ptA.x = px; ptA.y = py; }
+  else { ptB.x = px; ptB.y = py; }
+  render();
+});
+
+canvas.addEventListener('mouseup', () => { dragging = null; canvas.style.cursor = 'crosshair'; });
+canvas.addEventListener('mouseleave', () => { dragging = null; });
+
+// Touch
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const t = e.touches[0];
+  dragging = hitTest(t.clientX, t.clientY);
+}, { passive: false });
+
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  if (!dragging) return;
+  const { cx, cy } = getCanvasPos(e);
+  const [mx, my] = toMath(cx, cy);
+  const px = Math.round(clamp(mx, XMIN + 0.1, XMAX - 0.1) * 100) / 100;
+  const py = Math.round(clamp(my, YMIN + 0.1, YMAX - 0.1) * 100) / 100;
+  if (dragging === 'A') { ptA.x = px; ptA.y = py; }
+  else { ptB.x = px; ptB.y = py; }
+  render();
+}, { passive: false });
+
+canvas.addEventListener('touchend', () => { dragging = null; });
+
+// Toggle listeners
+['showGradient','showEquation','showIntercept','showGrid'].forEach(id => {
+  document.getElementById(id).addEventListener('change', render);
+});
+
+render();
+</script>
+</body>
+</html>
